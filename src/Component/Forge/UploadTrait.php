@@ -21,7 +21,7 @@ use const UPLOAD_ERR_OK;
 
 trait UploadTrait
 {
-    protected function uploadFile(
+    protected function uploadUploadedFile(
         UploadedFileInterface $uploadedFile,
         DirType $dirType = DirType::FILE,
         array $params = [],
@@ -107,13 +107,8 @@ trait UploadTrait
             return true;
         }
 
-        $file = $this->getFileValueFromRequest($key, $existingFileId);
-
-        if ($file === null) {
-            return false;
-        }
-
-        return true;
+        $file = $this->getFileValueFromRequest($key);
+        return $this->hasUploadFromFileValue($file, $existingFileId);
     }
 
     protected function clearUploadFromRequest(
@@ -136,16 +131,7 @@ trait UploadTrait
         }
 
         $file = $this->getFileValueFromRequest($key);
-
-        if ($file !== null) {
-            return false;
-        }
-
-        if ($existingFileId === null || $existingFileId === 0) {
-            return false;
-        }
-
-        return true;
+        return $this->clearUploadFromFileValue($file, $existingFileId);
     }
 
     protected function uploadFromRequest(
@@ -162,6 +148,7 @@ trait UploadTrait
             $key = [$key];
         }
 
+        // Check if newly uploaded file
         $files = $this->getRequest()->getUploadedFiles();
         $file = pyncer_array_get_recursive($files, $key);
         if ($file !== null) {
@@ -174,40 +161,28 @@ trait UploadTrait
                 throw new UploadException($uploadError, $file->getError());
             }
 
-            return $this->uploadFile(
+            return $this->uploadUploadedFile(
                 $file,
                 $dirType,
                 $params,
             );
         }
 
+        // Move uploaded temporary file
         if ($dirType !== DirType::TEMPORARY) {
             $file = $this->getFileValueFromRequest($key);
 
-            if ($file !== null) {
-                $filename = $file['filename'] ?? null;
-                $uri = $file['uri'] ?? null;
-
-                if ($filename === null || $uri === null) {
-                    throw new UploadException('invalid');
-                }
-
-                return $this->moveTemporaryFile(
-                    $filename,
-                    $uri,
-                    $dirType,
-                    $params,
-                );
-            }
+            return $this->uploadFromFileValue(
+                $file,
+                $dirType,
+                $params,
+            );
         }
 
         throw new UploadException('required');
     }
 
-    private function getFileValueFromRequest(
-        string|array $key,
-        ?int $existingFileId = null,
-    ): ?array
+    private function getFileValueFromRequest(string|array $key): ?array
     {
         if (is_string($key)) {
             $key = [$key];
@@ -215,24 +190,23 @@ trait UploadTrait
 
         $firstKey = array_shift($key);
         $file = $this->parsedBody->get($firstKey);
-        if (!is_array($file)) {
-            $file = null;
-        } else {
+
+        if (is_array($file)) {
             $file = pyncer_array_get_recursive($file, $key);
         }
 
-        if ($file === null || !is_array($file)) {
+        if ($file === null || $file === [] || !is_array($file)) {
             return null;
         }
 
-        if ($existingFileId !== null && $existingFileId !== 0) {
-            $fileUri = $this->getContentUri($existingFileId);
-            if (($file['uri'] ?? null) === $fileUri) {
-                return null;
-            }
-        }
-
         return $file;
+    }
+
+    private function getFileValuesFromRequest(string|array $key): ?array
+    {
+        // Same function works, but we will make it its own in
+        // case of future changes.
+        return $this->getFileValueFromRequest($key);
     }
 
     protected function hasUploadFromFileValue(
@@ -245,7 +219,7 @@ trait UploadTrait
         }
 
         if ($existingFileId !== null && $existingFileId !== 0) {
-            $fileUri = $this->getContentUri($existingFileId);
+            $fileUri = $this->getContentFileUri($existingFileId);
             if (($file['uri'] ?? null) === $fileUri) {
                 return false;
             }
@@ -276,25 +250,32 @@ trait UploadTrait
         array $params = [],
     ): VolumeFile
     {
-        if ($dirType !== DirType::TEMPORARY) {
-            if ($file !== null && $file !== []) {
-                $filename = $file['filename'] ?? null;
-                $uri = $file['uri'] ?? null;
-
-                if ($filename === null || $uri === null) {
-                    throw new UploadException('invalid');
-                }
-
-                return $this->moveTemporaryFile(
-                    $filename,
-                    $uri,
-                    $dirType,
-                    $params,
-                );
-            }
+        if ($dirType === DirType::TEMPORARY) {
+            throw new InvalidArgumentException('Can\'t upload as temporary file.');
         }
 
-        throw new UploadException('required');
+        if ($file === null || $file === []) {
+            throw new UploadException('required');
+        }
+
+        if (!is_array($file)) {
+            throw new UploadException('invalid');
+        }
+
+        $filename = $file['filename'] ?? null;
+        $uri = $file['uri'] ?? null;
+
+        if ($filename === null || $uri === null) {
+            throw new UploadException('invalid');
+        }
+
+        // TODO: Support copying existing files from other dir types
+        return $this->moveTemporaryFile(
+            $filename,
+            $uri,
+            $dirType,
+            $params,
+        );
     }
 
     protected function validateUploadedFile(

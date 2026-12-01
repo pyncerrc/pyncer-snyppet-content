@@ -16,6 +16,7 @@ enum MediaType: string
     case MKV = 'video/x-matroska';
     case OGV = 'video/ogg';
     case WEBM = 'video/webm';
+    case MOV = 'video/quicktime';
 
     // Audio
     case MP3 = 'audio/mpeg';
@@ -61,6 +62,7 @@ enum MediaType: string
         'video/x-matroska' => 'mkv',
         'video/ogg' => 'ogv',
         'video/webm' => 'webm',
+        'video/quicktime' => 'mov',
 
         // Audio
         'audio/mpeg' => 'mp3',
@@ -102,27 +104,27 @@ enum MediaType: string
 
     public function isImageMediaType(): bool
     {
-        return in_array($tihs->value, self::getImageMediaTypes());
+        return in_array($this->value, self::getImageMediaTypes());
     }
 
     public function isVideoMediaType(): bool
     {
-        return in_array($tihs->value, self::getVideoMediaTypes());
+        return in_array($this->value, self::getVideoMediaTypes());
     }
 
     public function isAudioMediaType(): bool
     {
-        return in_array($tihs->value, self::getAudioMediaTypes());
+        return in_array($this->value, self::getAudioMediaTypes());
     }
 
     public function isDocumentMediaType(): bool
     {
-        return in_array($tihs->value, self::getDocumentMediaTypes());
+        return in_array($this->value, self::getDocumentMediaTypes());
     }
 
     public function isArchiveMediaType(): bool
     {
-        return in_array($tihs->value, self::getArchiveMediaTypes());
+        return in_array($this->value, self::getArchiveMediaTypes());
     }
 
     public function getExtension(): string
@@ -149,6 +151,7 @@ enum MediaType: string
             'video/x-matroska',
             'video/ogg',
             'video/webm',
+            'video/quicktime',
         ];
     }
 
@@ -181,7 +184,7 @@ enum MediaType: string
         ];
     }
 
-    public function getArchiveMediaTypes(): array
+    public static function getArchiveMediaTypes(): array
     {
         return [
             'application/zip',
@@ -190,5 +193,16 @@ enum MediaType: string
             'application/x-tar',
             'application/gzip',
         ];
+    }
+
+    public static function tryFromExtension(string $extension): ?MediaType
+    {
+        foreach (self::EXTENSIONS as $key => $value) {
+            if ($extension === $value) {
+                return self::from($key);
+            }
+        }
+
+        return null;
     }
 }

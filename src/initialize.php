@@ -6,6 +6,8 @@ use Pyncer\Snyppet\Content\FileMethod;
 
 use const DIRECTORY_SEPARATOR as DS;
 
+Initializer::define('Pyncer\Snyppet\Content\DIR_TYPES', null);
+
 Initializer::define('Pyncer\Snyppet\Content\FILE_URI', null);
 Initializer::define('Pyncer\Snyppet\Content\FILE_URI_PATH', '/content');
 
@@ -19,7 +21,15 @@ Initializer::define('Pyncer\Snyppet\Content\TEMPORARY_DIR', null);
 Initializer::define('Pyncer\Snyppet\Content\TEMPORARY_DIR_PATH', DS . 'content' . DS . 'temp');
 
 Initializer::define('Pyncer\Snyppet\Content\FILE_METHOD', FileMethod::READFILE);
+
 Initializer::define('Pyncer\Snyppet\Content\IMAGE_DRIVER', 'GD');
+Initializer::define('Pyncer\Snyppet\Content\IMAGE_QUALITY', 80);
+Initializer::define('Pyncer\Snyppet\Content\IMAGE_SPEED', 6);
+Initializer::define('Pyncer\Snyppet\Content\IMAGE_EXIFTOOL', 'exiftool');
+
+Initializer::define('Pyncer\Snyppet\Content\VIDEO_FFMPEG', 'ffmpeg');
+Initializer::define('Pyncer\Snyppet\Content\VIDEO_FFPROBE', 'ffprobe');
+
 Initializer::define('Pyncer\Snyppet\Content\VOLUMES', null);
 
 Initializer::define('Pyncer\Snyppet\Content\DEFAULT_FILE_VOLUME', 'local');

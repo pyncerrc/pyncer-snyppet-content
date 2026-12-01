@@ -25,8 +25,8 @@ use function Pyncer\uid as pyncer_uid;
 use const DIRECTORY_SEPARATOR as DS;
 use const Pyncer\Snyppet\Content\FILE_DIR as PYNCER_SNYPPET_CONTENT_FILE_DIR;
 use const Pyncer\Snyppet\Content\FILE_DIR_PATH as PYNCER_SNYPPET_CONTENT_FILE_DIR_PATH;
-use const Pyncer\Snyppet\Content\TEMPORARY_DIR as PYNCER_SNYPPET_CONTENT_CACHE_DIR;
-use const Pyncer\Snyppet\Content\TEMPORARY_DIR_PATH as PYNCER_SNYPPET_CONTENT_CACHE_DIR_PATH;
+use const Pyncer\Snyppet\Content\CACHE_DIR as PYNCER_SNYPPET_CONTENT_CACHE_DIR;
+use const Pyncer\Snyppet\Content\CACHE_DIR_PATH as PYNCER_SNYPPET_CONTENT_CACHE_DIR_PATH;
 use const Pyncer\Snyppet\Content\TEMPORARY_DIR as PYNCER_SNYPPET_CONTENT_TEMPORARY_DIR;
 use const Pyncer\Snyppet\Content\TEMPORARY_DIR_PATH as PYNCER_SNYPPET_CONTENT_TEMPORARY_DIR_PATH;
 
@@ -110,6 +110,9 @@ class Volume extends AbstractVolume
         );
 
         $filename = $params['filename'] ?? $uploadedFile->getClientFilename();
+        if (is_callable($filename)) {
+            $filename = call_user_func($filename);
+        }
         $filename = pyncer_io_filename($filename);
         $filename .= ($extension !== null ? '.' . $extension : '');
 
@@ -169,6 +172,9 @@ class Volume extends AbstractVolume
         }
 
         $filename = $params['filename'] ?? $filename;
+        if (is_callable($filename)) {
+            $filename = call_user_func($filename);
+        }
         $filename = pyncer_io_filename($filename, true);
         $filename .= ($extension !== null ? '.' . $extension : '');
 
@@ -230,6 +236,9 @@ class Volume extends AbstractVolume
         );
 
         $filename = $params['filename'] ?? $filename;
+        if (is_callable($filename)) {
+            $filename = call_user_func($filename);
+        }
         $filename = pyncer_io_filename($filename, true);
         $filename .= ($extension !== null ? '.' . $extension : '');
 
@@ -325,6 +334,7 @@ class Volume extends AbstractVolume
 
     protected function getBaseDir(DirType $dirType): string
     {
+        // TODO: Driver params to override constant values
         switch ($dirType) {
             case DirType::CACHE:
                 $dir = PYNCER_SNYPPET_CONTENT_CACHE_DIR ??

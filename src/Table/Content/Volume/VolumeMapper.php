@@ -21,4 +21,13 @@ class VolumeMapper extends AbstractMapper
     {
         return ($model instanceof VolumeModel);
     }
+
+    public function selectByAlias(
+        string $alias,
+    ): ?ModelInterface
+    {
+        return $this->selectByColumns([
+            'alias' => $alias,
+        ]);
+    }
 }

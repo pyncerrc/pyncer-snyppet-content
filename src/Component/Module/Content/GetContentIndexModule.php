@@ -7,7 +7,6 @@ use Pyncer\Data\Mapper\MapperInterface;
 use Pyncer\Data\MapperQuery\MapperQueryInterface;
 use Pyncer\Snyppet\Content\Table\Content\ContentMapper;
 use Pyncer\Snyppet\Content\Table\Content\ContentMapperQuery;
-use Pyncer\Snyppet\Content\Table\Content\ContentModel;
 
 class GetContentIndexModule extends AbstractGetIndexModule
 {

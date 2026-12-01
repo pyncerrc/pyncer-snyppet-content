@@ -8,6 +8,7 @@ use Pyncer\Snyppet\Content\Table\Content\ContentModel;
 use Pyncer\Validation\Rule\AliasRule;
 
 use const DIRECTORY_SEPARATOR as DS;
+
 use const Pyncer\Snyppet\Content\ALIAS_ALLOW_NUMERIC_CHARACTERS as PYNCER_SNYPPET_CONTENT_ALIAS_ALLOW_NUMERIC_CHARACTERS;
 use const Pyncer\Snyppet\Content\ALIAS_ALLOW_LOWER_CASE_CHARACTERS as PYNCER_SNYPPET_CONTENT_ALIAS_ALLOW_LOWER_CASE_CHARACTERS;
 use const Pyncer\Snyppet\Content\ALIAS_ALLOW_UPPER_CASE_CHARACTERS as PYNCER_SNYPPET_CONTENT_ALIAS_ALLOW_UPPER_CASE_CHARACTERS;
@@ -15,9 +16,11 @@ use const Pyncer\Snyppet\Content\ALIAS_ALLOW_UNICODE_CHARACTERS as PYNCER_SNYPPE
 use const Pyncer\Snyppet\Content\ALIAS_SEPARATOR_CHARACTERS as PYNCER_SNYPPET_CONTENT_ALIAS_SEPARATOR_CHARACTERS;
 use const Pyncer\Snyppet\Content\ALIAS_REPLACEMENT_CHARACTER as PYNCER_SNYPPET_CONTENT_ALIAS_REPLACEMENT_CHARACTER;
 
+use const Pyncer\Snyppet\Content\DIR_TYPES as PYNCER_SNYPPET_CONTENT_DIR_TYPES;
+
 trait DirTrait
 {
-    protected function getParentContentDir(?string $path): ?ContentModel
+    protected function getParentContentDir(?string $path, array $params = []): ?ContentModel
     {
         if ($path === null) {
             return null;
@@ -38,12 +41,16 @@ trait DirTrait
 
         $path = explode('/', $path);
 
-        $parentId = null;
+        $parentId = $params['parent_id'] ?? null;
 
         $mapper = new ContentMapper($connection);
 
         foreach ($path as $value) {
-            if (!$contentDataTree->hasItemFromDirPath($value, $parentId)) {
+            if (!$contentDataTree->hasItemFromTypePath(
+                $value,
+                PYNCER_SNYPPET_CONTENT_DIR_TYPES ?? 'dir',
+                $parentId,
+            )) {
                 $aliasRule = new AliasRule(
                     allowNumericCharacters: PYNCER_SNYPPET_CONTENT_ALIAS_ALLOW_NUMERIC_CHARACTERS,
                     allowLowerCaseCharacters: PYNCER_SNYPPET_CONTENT_ALIAS_ALLOW_LOWER_CASE_CHARACTERS,
@@ -71,9 +78,10 @@ trait DirTrait
 
                 $parentId = $contentModel->getId();
             } else {
-                $contentModel = $contentDataTree->getItemFromDirPath(
+                $contentModel = $contentDataTree->getItemFromTypePath(
                     $value,
-                    $parentId
+                    PYNCER_SNYPPET_CONTENT_DIR_TYPES ?? 'dir',
+                    $parentId,
                 );
                 $parentId = $contentModel->getId();
             }

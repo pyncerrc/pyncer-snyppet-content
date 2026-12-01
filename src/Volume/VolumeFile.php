@@ -65,4 +65,9 @@ final readonly class VolumeFile
     {
         return $this->dirType;
     }
+
+    public function delete(): void
+    {
+        $this->getVolume()->delete($this);
+    }
 }

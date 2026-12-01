@@ -65,13 +65,6 @@ class Install extends AbstractInstall
                 ->updateAction(ReferentialAction::CASCADE)
             ->execute();
 
-        $this->connection->createTable('content__file__table')
-            ->serial('id')
-            ->string('table', 250)->index()
-            ->string('column', 250)->index()
-            ->text('params')->null()
-            ->execute();
-
         $this->connection->createTable('content__history')
             ->serial('id')
             ->int('content_id', IntSize::BIG)->index()
@@ -135,100 +128,88 @@ class Install extends AbstractInstall
                 ->updateAction(ReferentialAction::CASCADE)
             ->execute();
 
-        $query = $this->connection->createTable('content__image__filter')
+        $query = $this->connection->createTable('content__media__filter')
             ->serial('id')
             ->string('alias', 50)->index()
             ->string('name', 50)
+            ->string('type', 250)->null()
             ->enum('fit', ['inside', 'outside', 'fill'])->default('inside')
             ->enum('scale', ['down', 'up', 'any'])->default('down')
-            ->enum('crop_x', ['left', 'center', 'right'])->default('center')
-            ->enum('crop_y', ['top', 'center', 'bottom'])->default('center')
-            ->bool('padding')->default(false)
+            ->enum('crop_x', ['left', 'center', 'right'])->null()
+            ->enum('crop_y', ['top', 'center', 'bottom'])->null()
             ->string('background_color', 50)->null()
+            ->text('params')->null()
             ->execute();
 
-        $query = $this->connection->createTable('content__image__filter__override')
-            ->serial('id')
-            ->int('image_id', IntSize::BIG)->index()
-            ->int('filter_id', IntSize::BIG)->index()
-            ->enum('fit', ['inside', 'outside', 'fill'])->null()
-            ->enum('scale', ['down', 'up', 'any'])->null()
-            ->enum('crop_x', ['left', 'center', 'right', 'exact'])->null()
-            ->enum('crop_y', ['top', 'center', 'bottom', 'exact'])->null()
-            ->int('crop_x_offset')->null()
-            ->int('crop_y_offset')->null()
-            ->int('crop_x_width')->null()
-            ->int('crop_y_width')->null()
-            ->bool('padding')->null()
-            ->string('background_color', 50)->null()
-            ->foreignKey(null, 'image_id')
-                ->references('content', 'id')
-                ->deleteAction(ReferentialAction::CASCADE)
-                ->updateAction(ReferentialAction::CASCADE)
-            ->foreignKey(null, 'filter_id')
-                ->references('content__image__filter', 'id')
-                ->deleteAction(ReferentialAction::CASCADE)
-                ->updateAction(ReferentialAction::CASCADE)
-            ->execute();
-
-        $query = $this->connection->createTable('content__image__filter__watermark')
-            ->serial('id')
-            ->int('image_id', IntSize::BIG)->index()
-            ->int('filter_id', IntSize::BIG)->index()
-            ->int('filter_size_min_width')
-            ->int('filter_size_min_height')
-            ->enum('position_x', ['left', 'center', 'right'])->default('center')
-            ->enum('position_y', ['top', 'center', 'bottom'])->default('center')
-            ->int('offset_x')->default(0)
-            ->int('offset_y')->default(0)
-            ->enum('size_unit', ['pixel', 'percent'])->default('pixel')
-            ->int('size_max_width')->null()
-            ->int('size_max_height')->null()
-            ->int('opacity')->null()
-            ->foreignKey(null, 'image_id')
-                ->references('content', 'id')
-                ->deleteAction(ReferentialAction::CASCADE)
-                ->updateAction(ReferentialAction::CASCADE)
-            ->foreignKey(null, 'filter_id')
-                ->references('content__image__filter', 'id')
-                ->deleteAction(ReferentialAction::CASCADE)
-                ->updateAction(ReferentialAction::CASCADE)
-            ->execute();
-
-        $query = $this->connection->createTable('content__image__size')
+        $query = $this->connection->createTable('content__media__size')
             ->serial('id')
             ->int('filter_id', IntSize::BIG)->index()
             ->string('alias', 50)->index()
             ->string('name', 50)
             ->int('width')
             ->int('height')
+            ->text('params')->null()
             ->foreignKey(null, 'filter_id')
-                ->references('content__image__filter', 'id')
+                ->references('content__media__filter', 'id')
                 ->deleteAction(ReferentialAction::CASCADE)
                 ->updateAction(ReferentialAction::CASCADE)
             ->execute();
 
-        $query = $this->connection->createTable('content__image__set')
+        $query = $this->connection->createTable('content__media__queue')
             ->serial('id')
-            ->string('alias', 50)->index()
-            ->string('name', 50)
-            ->text('sizes')
-            ->bool('upscale')->default(false)
+            ->int('content_id', IntSize::BIG)->index()
+            ->int('filter_id', IntSize::BIG)->index()
+            ->text('params')->null()
+            ->foreignKey(null, 'content_id')
+                ->references('content', 'id')
+                ->deleteAction(ReferentialAction::CASCADE)
+                ->updateAction(ReferentialAction::CASCADE)
+            ->foreignKey(null, 'filter_id')
+                ->references('filter', 'id')
+                ->deleteAction(ReferentialAction::CASCADE)
+                ->updateAction(ReferentialAction::CASCADE)
+            ->execute();
+
+        $this->connection->createTable('content__related')
+            ->serial('id')
+            ->int('content_id', IntSize::BIG)->index()
+            ->string('key', 50)->index()
+            ->int('related_content_id', IntSize::BIG)->index()
+            ->index('#unique', 'content_id', 'key')->unique()
+            ->foreignKey(null, 'content_id')
+                ->references('content', 'id')
+                ->deleteAction(ReferentialAction::CASCADE)
+                ->updateAction(ReferentialAction::CASCADE)
+            ->foreignKey(null, 'related_content_id')
+                ->references('content', 'id')
+                ->deleteAction(ReferentialAction::CASCADE)
+                ->updateAction(ReferentialAction::CASCADE)
+            ->execute();
+
+        $this->connection->createTable('content__history__related')
+            ->serial('id')
+            ->int('history_id', IntSize::BIG)->index()
+            ->int('content_id', IntSize::BIG)->index()
+            ->string('key', 50)->index()
+            ->int('related_content_id', IntSize::BIG)->index()
+            ->index('#unique', 'history_id', 'content_id', 'key')->unique()
+            ->foreignKey(null, 'content_id')
+                ->references('content', 'id')
+                ->deleteAction(ReferentialAction::CASCADE)
+                ->updateAction(ReferentialAction::CASCADE)
+            ->foreignKey(null, 'related_content_id')
+                ->references('content', 'id')
+                ->deleteAction(ReferentialAction::CASCADE)
+                ->updateAction(ReferentialAction::CASCADE)
             ->execute();
 
         $query = $this->connection->createTable('content__volume')
             ->serial('id')
-            ->int('cache_id', IntSize::BIG)->null()->index()
             ->string('alias', 50)->index()
             ->string('name', 50)->index()
             ->string('volume', 50)->index()
-            ->string('path', 250)->null()
             ->text('params')->null()
             ->bool('enabled')->default(false)->index()
-            ->foreignKey(null, 'cache_id')
-                ->references('content__volume', 'id')
-                ->deleteAction(ReferentialAction::SET_NULL)
-                ->updateAction(ReferentialAction::CASCADE)
             ->execute();
 
         $this->connection->insert('content__volume')
@@ -236,7 +217,6 @@ class Install extends AbstractInstall
                 'alias' => 'local',
                 'name' => 'Local',
                 'volume' => 'Local',
-                'path' => null,
                 'params' => null,
                 'enabled' => true,
             ])
@@ -254,24 +234,20 @@ class Install extends AbstractInstall
             $this->connection->dropTable('content__volume');
         }
 
-        if ($this->connection->hasTable('content__image__set')) {
-            $this->connection->dropTable('content__image__set');
+        if ($this->connection->hasTable('content__related')) {
+            $this->connection->dropTable('content__related');
         }
 
-        if ($this->connection->hasTable('content__image__size')) {
-            $this->connection->dropTable('content__image__size');
+        if ($this->connection->hasTable('content__media__queue')) {
+            $this->connection->dropTable('content__media__queue');
         }
 
-        if ($this->connection->hasTable('content__image__set')) {
-            $this->connection->dropTable('content__image__set');
+        if ($this->connection->hasTable('content__media__size')) {
+            $this->connection->dropTable('content__media__size');
         }
 
-        if ($this->connection->hasTable('content__image__filter__watermark')) {
-            $this->connection->dropTable('content__image__filter__watermark');
-        }
-
-        if ($this->connection->hasTable('content__image__filter__override')) {
-            $this->connection->dropTable('content__image__filter__override');
+        if ($this->connection->hasTable('content__media__filter')) {
+            $this->connection->dropTable('content__media__filter');
         }
 
         if ($this->connection->hasTable('content__history__value')) {
@@ -288,10 +264,6 @@ class Install extends AbstractInstall
 
         if ($this->connection->hasTable('content__history__data')) {
             $this->connection->dropTable('content__history__data');
-        }
-
-        if ($this->connection->hasTable('content__file__table')) {
-            $this->connection->dropTable('content__file__table');
         }
 
         if ($this->connection->hasTable('content__value')) {

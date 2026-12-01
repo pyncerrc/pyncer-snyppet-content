@@ -5,13 +5,13 @@ use Pyncer\Data\Model\AbstractModel;
 
 class VolumeModel extends AbstractModel
 {
-    public function getCacheId(): ?int
+    public function getAlias(): string
     {
-        return $this->get('cache_id');
+        return $this->get('alias');
     }
-    public function setCacheId(?int $value): static
+    public function setAlias(string $value): static
     {
-        $this->set('cache_id', $this->nullify($value));
+        $this->set('alias', $value);
         return $this;
     }
 
@@ -25,23 +25,43 @@ class VolumeModel extends AbstractModel
         return $this;
     }
 
-    public function getType(): string
+    public function getVolume(): string
     {
-        return $this->get('type');
+        return $this->get('volume');
     }
-    public function setType(string $value): static
+    public function setVolume(string $value): static
     {
-        $this->set('type', $value);
+        $this->set('volume', $value);
         return $this;
     }
 
-    public function getPath(): ?string
+    public function getParams(): ?array
     {
-        return $this->get('path');
+        $value = $this->get('params');
+
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+
+        return $value;
     }
-    public function setPath(?string $value): static
+    public function setParams(null|string|array $value): static
     {
-        $this->set('path', $this->nullify($value));
+        if (is_array($value)) {
+            $value = json_encode($value);
+        }
+
+        $this->set('params', $this->nullify($value));
+        return $this;
+    }
+
+    public function getEnabled(): bool
+    {
+        return $this->get('enabled');
+    }
+    public function setEnabled(bool $value): static
+    {
+        $this->set('enabled', $value);
         return $this;
     }
 
@@ -49,10 +69,11 @@ class VolumeModel extends AbstractModel
     {
         return [
             'id' => 0,
-            'cache_id' => null,
+            'alias' => '',
             'name' => '',
-            'type' => '',
-            'path' => null,
+            'volume' => '',
+            'params' => null,
+            'enabled' => false,
         ];
     }
 }

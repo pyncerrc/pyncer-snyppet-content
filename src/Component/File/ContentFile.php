@@ -17,6 +17,8 @@ use function Pyncer\IO\clean_dir as pyncer_io_clean_dir;
 use function Pyncer\IO\extension as pyncer_io_extension;
 use function Pyncer\IO\filename as pyncer_io_filename;
 
+use const Pyncer\Snyppet\Content\DIR_TYPES as PYNCER_SNYPPET_CONTENT_DIR_TYPES;
+
 class ContentFile extends AbstractComponent
 {
     use FileResponseTrait;
@@ -78,11 +80,17 @@ class ContentFile extends AbstractComponent
         if ($paths) {
             $path = implode('/', $paths);
 
-            if (!$contentDataTree->hasItemFromDirPath($path)) {
+            if (!$contentDataTree->hasItemFromTypePath(
+                $path,
+                PYNCER_SNYPPET_CONTENT_DIR_TYPES ?? 'dir',
+            )) {
                 return false;
             }
 
-            $parentContentModel = $contentDataTree->getItemFromDirPath($path);
+            $parentContentModel = $contentDataTree->getItemFromTypePath(
+                $path,
+                PYNCER_SNYPPET_CONTENT_DIR_TYPES ?? 'dir',
+            );
         } else {
             $parentContentModel = null;
         }

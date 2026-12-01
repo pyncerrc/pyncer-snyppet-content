@@ -17,11 +17,11 @@ use const DIRECTORY_SEPARATOR as DS;
 class ContentDataTree extends AbstractAliasTree
 {
     protected ContentMapper $mapper;
-    protected ?ContentMapperQuery $mapperQuery;
+    protected ?MapperQueryInterface $mapperQuery;
 
     public function __construct(
         ConnectionInterface $connection,
-        ?QueryParams $queryParams = null,
+        protected ?QueryParams $queryParams = null,
     ) {
         // Don't allow preloading, too many rows
         parent::__construct(
@@ -40,6 +40,27 @@ class ContentDataTree extends AbstractAliasTree
         }
     }
 
+    public function setMapperQuery(?MapperQueryInterface $mapperQuery): static
+    {
+        $this->items = [];
+
+        $this->mapperQuery = $mapperQuery;
+
+        return $this;
+    }
+
+    public function setQueryParams(QueryParams $queryParams): static
+    {
+        $this->items = [];
+
+        $this->mapperQuery->setFilters($queryParams->getFilters());
+        $this->mapperQuery->setOptions($queryParams->getOptions());
+        $this->mapperQuery->setOrderBy($queryParams->getOrderBy());
+        $this->mapperQuery->setQueryMode($queryParams->getQueryMode());
+
+        return $this;
+    }
+
     protected function forgeMapper(): MapperInterface
     {
         return $this->mapper;
@@ -55,6 +76,23 @@ class ContentDataTree extends AbstractAliasTree
         ?int $parentId = null
     ): bool
     {
+        return $this->hasItemFromTypePath($path, ['dir'], $parentId);
+    }
+
+    public function getItemFromDirPath(
+        string $path,
+        ?int $parentId = null
+    ): ModelInterface
+    {
+        return $this->getItemFromTypePath($path, ['dir'], $parentId);
+    }
+
+    public function hasItemFromTypePath(
+        string $path,
+        string|array $types,
+        ?int $parentId = null
+    ): bool
+    {
         if ($parentId !== null && $parentId <= 0) {
             throw new InvalidArgumentException('Parent id must be greater than zero or null.');
         }
@@ -65,12 +103,13 @@ class ContentDataTree extends AbstractAliasTree
 
         return $this->hasItemFromAliasPathAndColumns($path, [
             'parent_id' => $parentId,
-            'type' => 'dir',
+            'type' => $types,
         ]);
     }
 
-    public function getItemFromDirPath(
+    public function getItemFromTypePath(
         string $path,
+        string|array $types,
         ?int $parentId = null
     ): ModelInterface
     {
@@ -84,7 +123,7 @@ class ContentDataTree extends AbstractAliasTree
 
         return $this->getItemFromAliasPathAndColumns($path, [
             'parent_id' => $parentId,
-            'type' => 'dir',
+            'type' => $types,
         ]);
     }
 

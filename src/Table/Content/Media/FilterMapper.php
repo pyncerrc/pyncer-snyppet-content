@@ -1,7 +1,7 @@
 <?php
-namespace Pyncer\Snyppet\Content\Table\Content\Image;
+namespace Pyncer\Snyppet\Content\Table\Content\Media;
 
-use Pyncer\Snyppet\Content\Table\Content\Image\FilterModel;
+use Pyncer\Snyppet\Content\Table\Content\Media\FilterModel;
 use Pyncer\Data\Mapper\AbstractMapper;
 use Pyncer\Data\Model\ModelInterface;
 
@@ -9,7 +9,7 @@ class FilterMapper extends AbstractMapper
 {
     public function getTable(): string
     {
-        return 'content__image__filter';
+        return 'content__media__filter';
     }
 
     public function forgeModel(iterable $data = []): ModelInterface
@@ -20,5 +20,14 @@ class FilterMapper extends AbstractMapper
     public function isValidModel(ModelInterface $model): bool
     {
         return ($model instanceof FilterModel);
+    }
+
+    public function selectByAlias(
+        string $alias,
+    ): ?ModelInterface
+    {
+        return $this->selectByColumns([
+            'alias' => $alias,
+        ]);
     }
 }
