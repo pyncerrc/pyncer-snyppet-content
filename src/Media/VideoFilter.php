@@ -5,6 +5,7 @@ use Pyncer\App\Identifier as ID;
 use Pyncer\Container\ContainerContainer;
 use Pyncer\Database\ConnectionInterface;
 use Pyncer\Exception\InvalidArgumentException;
+use Pyncer\Exception\RuntimeException;
 use Pyncer\Snyppet\Content\Component\Forge\FileTrait;
 use Pyncer\Snyppet\Content\Component\Forge\VolumeTrait;
 use Pyncer\Snyppet\Content\Media\FilterInterface;
@@ -86,17 +87,27 @@ class VideoFilter extends ContainerContainer implements FilterInterface
 
         $ffmpeg->open($file);
 
+        $size = $ffmpeg->getSize();
+        if ($size === null) {
+            throw new RuntimeException('Video size could not be determined.');
+        }
+
         if ($ffmpeg->isVertical()) {
-            [$imageHeight, $imageWidth] = $image->getSize();
+            [$videoHeight, $videoWidth] = $size;
         } else {
-            [$imageWidth, $imageHeight] = $image->getSize();
+            [$videoWidth, $videoHeight] = $size;
         }
 
         $sizeModels = $this->getSizeModels(
-            $filterModel->getId(),
-            $imageWidth,
-            $imageHeight,
+            $filterModel,
+            $videoWidth,
+            $videoHeight,
         );
+
+        $videoMediaType = $filterModel->getType() ?? 'video/mp4';
+        if ($videoMediaType === null) {
+            $videoMediaType = MediaType::MP4;
+        }
 
         foreach ($result as $sizeModel) {
             $existingModel = $contentMapper->selectByColumns([
@@ -116,25 +127,43 @@ class VideoFilter extends ContainerContainer implements FilterInterface
             $sizeParams = $sizeModel->getParams() ?? [];
 
             $ffmpegParams = [
-                ...$filterParams['ffmpeg'] ?? [],
-                ...$sizeParams['ffmpeg'] ?? [],
+                ...($filterParams['ffmpeg'] ?? []),
+                ...($sizeParams['ffmpeg'] ?? []),
             ];
 
-            $handle = tmpfile();
-            $metaData = stream_get_meta_data($handle);
-            $tmpFile = $metaData['uri'];
+            $tmpBase = tempnam(sys_get_temp_dir(), 'ffmpeg_');
+            $tmpFile = $tmpBase . '.mp4';
+            rename($tmpBase, $tmpFile);
 
-            $ffmpeg->encode(
+            $ffmpegResult = $ffmpeg->encode(
                 $tmpFile,
                 $filterModel,
                 $sizeModel,
                 $ffmpegParams,
             );
 
-            $filename = $sizeModel->getAlias() . '.' . $image->getImagFormat()->getExtension();
+            if (!$ffmpegResult) {
+                if ($this->has(ID::LOGGER) && $ffmpeg->getError() !== null) {
+                    $logger = $this->get(ID::LOGGER);
+                    $logger?->error(
+                        $ffmpeg->getError(),
+                        [
+                           'filter' => $filterModel->getAlias(),
+                           'size' => $filterModel->getAlias(),
+                           'params' => $ffmpegParams,
+                        ]
+                    );
+                }
+                unlink($tmpFile);
+                continue;
+            }
+
+            $filename = $sizeModel->getAlias() . '.' . $videoMediaType->getExtension();
+
+            $handle = fopen($tmpFile, 'r');
 
             $volumeFile = $volume->writeFromStream(
-                pyncer_uid() . '.' . $image->getImagFormat()->getExtension(),
+                pyncer_uid() . '.' . $videoMediaType->getExtension(),
                 $handle,
                 DirType::CACHE,
                 [
@@ -144,6 +173,7 @@ class VideoFilter extends ContainerContainer implements FilterInterface
             );
 
             fclose($handle);
+            unlink($tmpFile);
 
             $cacheContentModel = new ContentModel([
                 'parent_id' => $contentModel->getId(),
@@ -153,7 +183,7 @@ class VideoFilter extends ContainerContainer implements FilterInterface
                 'uri' => $volumeFile->getUri(),
                 'filename' => $volumeFile->getFilename(true),
                 'extension' => $volumeFile->getExtension(),
-                'name' => $filterModel->getName() . ' ' . $volumeFile->getName(),
+                'name' => $volumeFile->getName(),
                 'enabled' => true,
             ]);
 

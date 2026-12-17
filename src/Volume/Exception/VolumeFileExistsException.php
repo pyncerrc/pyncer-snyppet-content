@@ -16,7 +16,7 @@ class VolumeFileExistsException extends VolumeException
         ?\Throwable $previous = null
     ) {
         parent::__construct(
-            'The file, ' . $uri . ', was not found in volume, ' . $volume . '.',
+            'The file, ' . $uri . ', already exists in volume, ' . $volume . '.',
             $code,
             $previous
         );

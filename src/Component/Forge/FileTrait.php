@@ -311,40 +311,83 @@ trait FileTrait
 
         $contentMapper->insert($contentModel);
 
-        $filters = $params['filters'] ?? null;
-        if (is_array($filters) && $contentModel->getExtension() !== 'svg') {
-            $filterParams = $params['filter_params'] ?? null;
-
-            foreach ($filters as $filter) {
-                $filterId = $connection->select('content__media__filter')
-                    ->columns('id')
-                    ->where(['alias' => $filter])
-                    ->value();
-
-                if ($filterId === null) {
-                    continue;
-                }
-
-                if ($filterParams !== null) {
-                    $queueParams = $filterParams[$filter] ?? $filterParams;
-                    if (is_array($queueParams)) {
-                        $queueParams = json_encode($queueParams);
-                    }
-                } else {
-                    $queueParams = null;
-                }
-
-                $connection->insert('content__media__queue')
-                    ->values([
-                        'content_id' => $contentModel->getId(),
-                        'filter_id' => $filterId,
-                        'params' => $queueParams,
-                    ])
-                    ->execute();
-            }
-        }
+        $this->insertMediaQueueFromContentModel($contentModel, $params);
 
         return $contentModel;
+    }
+
+    protected function insertMediaQueue(
+        ?int $fileId,
+        array $params = []
+    ): bool
+    {
+        $filters = $params['filters'] ?? null;
+        if (!is_array($filters)) {
+            return false;
+        }
+
+        $contentDataTree = $this->get(ID::content());
+
+        if (!$contentDataTree->hasItem($fileId)) {
+            return false;
+        }
+
+        $contentModel = $contentDataTree->getItem($fileId);
+
+        if ($contentModel->getType() !== 'file' &&
+            $contentModel->getType() !== 'cache'
+        ) {
+            throw new InvalidArgumentException(
+                'The specified id does not belong to a file.'
+            );
+        }
+
+        return $this->insertMediaQueueFromContentModel($contentModel, $params);
+    }
+
+    protected function insertMediaQueueFromContentModel(
+        ContentModel $contentModel,
+        array $params = [],
+    ): bool
+    {
+        $filters = $params['filters'] ?? null;
+        if (!is_array($filters) || $contentModel->getExtension() === 'svg') {
+            return false;
+        }
+
+        $connection = $this->get(ID::DATABASE);
+
+        $filterParams = $params['filter_params'] ?? null;
+
+        foreach ($filters as $filter) {
+            $filterId = $connection->select('content__media__filter')
+                ->columns('id')
+                ->where(['alias' => $filter])
+                ->value();
+
+            if ($filterId === null) {
+                continue;
+            }
+
+            if ($filterParams !== null) {
+                $queueParams = $filterParams[$filter] ?? $filterParams;
+                if (is_array($queueParams)) {
+                    $queueParams = json_encode($queueParams);
+                }
+            } else {
+                $queueParams = null;
+            }
+
+            $connection->insert('content__media__queue')
+                ->values([
+                    'content_id' => $contentModel->getId(),
+                    'filter_id' => $filterId,
+                    'params' => $queueParams,
+                ])
+                ->execute();
+        }
+
+        return true;
     }
 
     protected function deleteContentFile(?int $fileId): void

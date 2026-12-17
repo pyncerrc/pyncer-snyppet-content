@@ -125,7 +125,7 @@ class ContentFile extends AbstractComponent
             $volume,
             $this->contentModel->getName(),
             $this->contentModel->getUri(),
-            DirType::FILE,
+            $this->contentModel->getType() === 'cache' ? DirType::CACHE : DirType::FILE,
             $this->contentModel->getFilename() . (
                 $this->contentModel->getExtension() !== null ?
                 '.' . $this->contentModel->getExtension() :

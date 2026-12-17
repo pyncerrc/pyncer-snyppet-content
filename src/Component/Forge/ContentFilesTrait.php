@@ -334,6 +334,7 @@ trait ContentFilesTrait
             $fileId = $contentModel->getId();
         } elseif (is_int($volumeFile)) {
             $fileId = $volumeFile;
+            $this->insertMediaQueue($fileId, $params);
         } else {
             $fileId = null;
         }
@@ -373,6 +374,8 @@ trait ContentFilesTrait
                         'id' => $volumeFile,
                     ])
                     ->execute();
+
+                $this->insertMediaQueue($volumeFile, $params);
             }
         }
 

@@ -18,6 +18,10 @@ enum MediaType: string
     case WEBM = 'video/webm';
     case MOV = 'video/quicktime';
 
+    // HLS
+    const M3U8 = 'application/vnd.apple.mpegurl';
+    const TS = 'video/mp2t';
+
     // Audio
     case MP3 = 'audio/mpeg';
     case WAV = 'audio/wav';

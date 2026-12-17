@@ -126,7 +126,7 @@ class ImageFilter extends ContainerContainer implements FilterInterface
         $image->close();
 
         $sizeModels = $this->getSizeModels(
-            $filterModel->getId(),
+            $filterModel,
             $imageWidth,
             $imageHeight,
         );
@@ -189,7 +189,7 @@ class ImageFilter extends ContainerContainer implements FilterInterface
                 'uri' => $volumeFile->getUri(),
                 'filename' => $volumeFile->getFilename(true),
                 'extension' => $volumeFile->getExtension(),
-                'name' => $filterModel->getName() . ' ' . $volumeFile->getName(),
+                'name' => $volumeFile->getName(),
                 'enabled' => true,
             ]);
 

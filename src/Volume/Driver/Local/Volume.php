@@ -7,7 +7,6 @@ use Pyncer\Snyppet\Content\Volume\AbstractVolume;
 use Pyncer\Snyppet\Content\Volume\DirType;
 use Pyncer\Snyppet\Content\Volume\Exception\VolumeException;
 use Pyncer\Snyppet\Content\Volume\Exception\VolumeFileNotFoundException;
-use Pyncer\Snyppet\Content\Volume\Exception\VolumeFileExistsException;
 use Pyncer\Snyppet\Content\Volume\VolumeFile;
 use Throwable;
 

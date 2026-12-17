@@ -1,18 +1,24 @@
 <?php
 namespace Pyncer\Snyppet\Content\Media;
 
+use Pyncer\App\Identifier as ID;
+use Pyncer\Snyppet\Content\Media\Scale;
+use Pyncer\Snyppet\Content\Table\Content\Media\FilterModel;
+use Pyncer\Snyppet\Content\Table\Content\Media\SizeMapper;
+
 trait SizeTrait
 {
     protected function getSizeModels(
-        int $filterId,
+        FilterModel $filterModel,
         int $imageWidth,
         int $imageHeight,
     ): array
     {
+        $connection = $this->get(ID::DATABASE);
         $sizeMapper = new SizeMapper($connection);
-        $result = $sizeMapper->selectAllByFilterId($filterId);
+        $result = $sizeMapper->selectAllByFilterId($filterModel->getId());
 
-        if ($imageScale === ImageScale::DOWN) {
+        if ($filterModel->getScale() === Scale::DOWN) {
             $sizeModels = [];
 
             $closest = null;
@@ -31,7 +37,7 @@ trait SizeTrait
                     $closest = $sizeModel;
                 }
 
-                if ($width <= $imageWidth && $height <= $imageHeight) {
+                if ($width <= $imageWidth || $height <= $imageHeight) {
                     $sizeModels[] = $sizeModel;
                 } elseif ($width > $imageWidth || $height > $imageHeight) {
                     if ($distance < $nextLargerDistance) {
@@ -50,7 +56,7 @@ trait SizeTrait
             if ($sizeModels === [] && $closest !== null) {
                 $sizeModels[] = $closest;
             }
-        } elseif ($imageScale === ImageScale::UP) {
+        } elseif ($filterModel->getScale() === Scale::UP) {
             $sizeModels = [];
             $closest = null;
             $closestDistance = PHP_INT_MAX;
@@ -68,7 +74,7 @@ trait SizeTrait
                     $closest = $sizeModel;
                 }
 
-                if ($width >= $imageWidth && $height >= $imageHeight) {
+                if ($width >= $imageWidth || $height >= $imageHeight) {
                     $sizeModels[] = $sizeModel;
                 } elseif ($width < $imageWidth || $height < $imageHeight) {
                     if ($distance < $nextSmallerDistance) {
