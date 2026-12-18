@@ -4,7 +4,6 @@ namespace Pyncer\Snyppet\Content\Component\Forge;
 use Pyncer\App\Identifier as ID;
 use Pyncer\Exception\InvalidArgumentException;
 use Pyncer\Snyppet\Content\Component\Forge\FileTrait;
-use Pyncer\Snyppet\Content\Component\Forge\LogVolumeExceptionTrait;
 use Pyncer\Snyppet\Content\Component\Forge\UploadTrait;
 use Pyncer\Snyppet\Content\Component\Forge\VolumeTrait;
 use Pyncer\Snyppet\Content\Exception\UploadException;
@@ -18,7 +17,6 @@ use function Pyncer\Array\get_recursive as pyncer_array_get_recursive;
 trait ContentFilesTrait
 {
     use FileTrait;
-    use LogVolumeExceptionTrait;
     use UploadTrait;
     use VolumeTrait;
 

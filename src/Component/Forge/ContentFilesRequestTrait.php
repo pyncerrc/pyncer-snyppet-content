@@ -85,13 +85,32 @@ trait ContentFilesRequestTrait
         }
 
         $files = $this->getFileValuesFromRequest($key);
-
-        foreach ($files as $file) {
-            if (!is_array($file)) {
-                continue;
+        if ($files !== null) {
+            $existingUris = [];
+            foreach ($existingFileIds as $existingFileId) {
+                $fileUri = $this->getContentFileUri($existingFileId);
+                if ($fileUri !== null) {
+                    $existingUris[] = $fileUri;
+                }
             }
 
-            $this->temporaryFiles[] = $file;
+            foreach ($files as $file) {
+                if (!is_array($file)) {
+                    continue;
+                }
+
+                $isTemporaryFile = true;
+                foreach ($existingFileIds as $existingFileId) {
+                    if (in_array(($file['uri'] ?? null), $existingUris, true)) {
+                        $isTemporaryFile = false;
+                        break;
+                    }
+                }
+
+                if ($isTemporaryFile) {
+                    $this->temporaryFiles[] = $file;
+                }
+            }
         }
 
         foreach ($existingFileIds as $existingFileId) {
@@ -133,12 +152,30 @@ trait ContentFilesRequestTrait
 
         $files = $this->getFileValuesFromRequest($key);
         if ($files !== null) {
+            $existingUris = [];
+            foreach ($existingFileIds as $existingFileId) {
+                $fileUri = $this->getContentFileUri($existingFileId);
+                if ($fileUri !== null) {
+                    $existingUris[] = $fileUri;
+                }
+            }
+
             foreach ($files as $file) {
                 if (!is_array($file)) {
                     continue;
                 }
 
-                $this->temporaryFiles[] = $file;
+                $isTemporaryFile = true;
+                foreach ($existingFileIds as $existingFileId) {
+                    if (in_array(($file['uri'] ?? null), $existingUris, true)) {
+                        $isTemporaryFile = false;
+                        break;
+                    }
+                }
+
+                if ($isTemporaryFile) {
+                    $this->temporaryFiles[] = $file;
+                }
             }
         }
 
@@ -209,7 +246,7 @@ trait ContentFilesRequestTrait
             if ($key !== null) {
                 $file = $this->getFileValueFromRequest($key);
 
-                if ($file !== null) {
+                if ($this->hasUploadFromFileValue($file, $existingFileId)) {
                     $this->temporaryFiles[] = $file;
                 }
             }
@@ -242,7 +279,7 @@ trait ContentFilesRequestTrait
         if ($key !== null) {
             $file = $this->getFileValueFromRequest($key);
 
-            if ($file !== null) {
+            if ($this->hasUploadFromFileValue($file, $existingFileId)) {
                 $this->temporaryFiles[] = $file;
             }
         }

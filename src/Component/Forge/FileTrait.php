@@ -4,10 +4,11 @@ namespace Pyncer\Snyppet\Content\Component\Forge;
 use Pyncer\App\Identifier as ID;
 use Pyncer\Exception\InvalidArgumentException;
 use Pyncer\Snyppet\Content\Component\Forge\DirTrait;
+use Pyncer\Snyppet\Content\Component\Forge\LogVolumeExceptionTrait;
 use Pyncer\Snyppet\Content\Table\Content\ContentModel;
 use Pyncer\Snyppet\Content\Table\Content\ContentMapper;
 use Pyncer\Snyppet\Content\Volume\DirType;
-use Pyncer\Snyppet\Content\Volume\Exception\VolumeNotFoundException;
+use Pyncer\Snyppet\Content\Volume\Exception\VolumeException;
 use Pyncer\Snyppet\Content\Volume\VolumeFile;
 use Pyncer\Validation\Rule\AliasRule;
 
@@ -28,6 +29,7 @@ use const Pyncer\Snyppet\Content\FILE_URI_PATH as PYNCER_SNYPPET_CONTENT_FILE_UR
 trait FileTrait
 {
     use DirTrait;
+    use LogVolumeExceptionTrait;
 
     protected function getContentFile(?int $fileId, array $params = []): ?array
     {
@@ -432,19 +434,23 @@ trait FileTrait
 
         $volume = $volumes->getFromId($contentModel->getVolumeId());
 
-        $volumeFile = new VolumeFile(
-            $volume,
-            $contentModel->getName(),
-            $contentModel->getUri(),
-            $dirType,
-            $contentModel->getFilename() . (
-                $contentModel->getExtension() !== null ?
-                '.' . $contentModel->getExtension() :
-                ''
-            )
-        );
+        try {
+            $volumeFile = new VolumeFile(
+                $volume,
+                $contentModel->getName(),
+                $contentModel->getUri(),
+                $dirType,
+                $contentModel->getFilename() . (
+                    $contentModel->getExtension() !== null ?
+                    '.' . $contentModel->getExtension() :
+                    ''
+                )
+            );
 
-        $volume->delete($volumeFile);
+            $volume->delete($volumeFile);
+        } catch (VolumeException $e) {
+            $this->logVolumeException($e);
+        }
 
         $connection = $this->get(ID::DATABASE);
         $contentMapper = new ContentMapper($connection);
